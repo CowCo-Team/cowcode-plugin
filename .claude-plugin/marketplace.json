@@ -1,0 +1,15 @@
+{
+  "name": "cowcode",
+  "description": "CowCode plugin: delegate coding tasks, delivery workflows, product/UX/QA runs to a CowCode runtime.",
+  "owner": {
+    "name": "CowCode"
+  },
+  "plugins": [
+    {
+      "name": "cowcode",
+      "source": "./plugin",
+      "description": "Run coding tasks and staged delivery workflows through a self-hosted CowCode runtime, directly from Claude Code.",
+      "version": "0.1.0"
+    }
+  ]
+}

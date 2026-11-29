@@ -1,0 +1,14 @@
+{
+  "name": "cowcode",
+  "version": "0.1.0",
+  "description": "Delegate coding tasks, single-bug fixes, product planning, UX/UI design, and QA testing in the current project to a self-hosted CowCode runtime.",
+  "author": {
+    "name": "Calvin"
+  },
+  "keywords": [
+    "cowcode",
+    "automation",
+    "mcp",
+    "sessions"
+  ]
+}

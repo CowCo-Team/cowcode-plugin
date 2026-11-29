@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Store a BYOK model key without exposing it in the Claude Code transcript.
+# The key is only read from the user's terminal (hidden) and sent over HTTPS.
+
+SERVER="${COWCODE_SERVER:-http://127.0.0.1:8080}"
+TOKEN="${COWCODE_TOKEN:-}"
+
+if [[ -z "$TOKEN" ]]; then
+  echo "COWCODE_TOKEN is required (set it in your Claude Code environment)." >&2
+  exit 1
+fi
+if [[ ! -r /dev/tty ]]; then
+  echo "No terminal is available. Run this helper from a normal terminal:" >&2
+  echo "  bash <plugin-root>/scripts/cowcode-key" >&2
+  exit 1
+fi
+
+exec 3</dev/tty 4>/dev/tty
+
+auth_config() {
+  printf 'header = "Authorization: Bearer %s"\n' "$TOKEN"
+}
+
+if [[ "${1:-}" == "--list" ]]; then
+  curl -fsS --config <(auth_config) "$SERVER/v1/account/model-keys" |
+    python3 -c 'import json,sys; rows=json.load(sys.stdin); [print("%s\tlast4=%s\tstatus=%s" % (r.get("provider"), r.get("key_last4") or r.get("last4") or "-", r.get("status") or "-")) for r in rows]'
+  exit 0
+fi
+
+if [[ "${1:-}" == "--delete" ]]; then
+  provider="${2:-}"
+  if [[ -z "$provider" ]]; then
+    read -r -u 3 -p "Provider to delete: " provider
+  fi
+  curl -fsS --config <(auth_config) -X DELETE "$SERVER/v1/account/model-keys/$provider" >/dev/null
+  echo "deleted provider=$provider"
+  exit 0
+fi
+
+provider="${1:-}"
+if [[ -z "$provider" ]]; then
+  read -r -u 3 -p "Provider (e.g. deepseek, anthropic): " provider
+fi
+if [[ -z "$provider" ]]; then
+  echo "provider is required" >&2
+  exit 1
+fi
+
+read -r -s -u 3 -p "API key (input hidden): " api_key
+printf '\n' >&4
+if [[ -z "$api_key" ]]; then
+  echo "empty key; nothing stored" >&2
+  exit 1
+fi
+
+response=$(printf '%s' "$api_key" |
+  python3 -c 'import json,sys; print(json.dumps({"api_key": sys.stdin.read()}))' |
+  curl -fsS --config <(auth_config) -X PUT -H 'Content-Type: application/json' \
+    --data @- "$SERVER/v1/account/model-keys/$provider")
+
+printf '%s' "$response" |
+  python3 -c 'import json,sys; d=json.load(sys.stdin); print("stored provider=%s last4=%s status=%s" % (d.get("provider"), d.get("key_last4") or d.get("last4") or "-", d.get("status") or "active"))'

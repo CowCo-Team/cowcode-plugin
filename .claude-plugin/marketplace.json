@@ -9,7 +9,7 @@
       "name": "cowcode",
       "source": "./plugin",
       "description": "Run coding tasks and staged delivery workflows through a self-hosted CowCode runtime, directly from Claude Code.",
-      "version": "0.1.0"
+      "version": "0.1.1"
     }
   ]
 }

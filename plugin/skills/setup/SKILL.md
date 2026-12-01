@@ -33,6 +33,8 @@ If the user declines, explain alternatives: point `COWCODE_SERVER`/`COWCODE_TOKE
 
 If a binary is already installed but the runtime is not running, skip the download and continue to start (no confirmation needed for starting an already-installed binary).
 
+If `update_available` is true, a newer runtime release exists (`latest_version` newer than `binary_version`): tell the user the new version and ask whether to upgrade now; on confirmation call `local_runtime` with `action=install` and `force: true`, then `action=start`. If the user declines, start the existing binary and mention the update again next time.
+
 ## 4. Install and start
 
 - Call `local_runtime` with `action=install` (`force: true` when the user asked to upgrade or re-download).

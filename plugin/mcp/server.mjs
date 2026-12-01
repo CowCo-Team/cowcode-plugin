@@ -17477,12 +17477,44 @@ function binaryVersion() {
     return null;
   }
 }
+async function latestVersion() {
+  try {
+    const response = await fetchWithTimeout(`${distBase()}/version.json`, 4e3);
+    if (!response.ok) return null;
+    const body = await response.json();
+    return typeof body.version === "string" && body.version.trim() ? body.version.trim() : null;
+  } catch {
+    return null;
+  }
+}
+function compareVersions(a, b) {
+  const parse5 = (value) => {
+    const core = value.trim().replace(/^v/i, "").split(/[-+]/, 1)[0];
+    const parts = core.split(".");
+    if (parts.length === 0) return null;
+    const nums = parts.map((part) => /^\d+$/.test(part) ? Number.parseInt(part, 10) : Number.NaN);
+    return nums.every((num) => Number.isFinite(num)) ? nums : null;
+  };
+  const pa = parse5(a);
+  const pb = parse5(b);
+  if (!pa || !pb) return null;
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const x = pa[i] ?? 0;
+    const y = pb[i] ?? 0;
+    if (x > y) return 1;
+    if (x < y) return -1;
+  }
+  return 0;
+}
 async function localRuntimeStatus() {
   const url = serverURL();
   const loopback = isLoopbackServer(url);
   const probe = loopback ? await probeRuntime(url) : { running: false, mode: null, version: null };
   const bin = binaryPath();
   const present = existsSync(bin);
+  const installed = present ? binaryVersion() : null;
+  const latest = await latestVersion();
+  const update = present && installed && latest ? compareVersions(latest, installed) === 1 : false;
   return {
     server_url: url,
     loopback,
@@ -17491,7 +17523,9 @@ async function localRuntimeStatus() {
     runtime_version: probe.version,
     binary_path: bin,
     binary_present: present,
-    binary_version: present ? binaryVersion() : null,
+    binary_version: installed,
+    latest_version: latest,
+    update_available: update,
     dist_base: distBase()
   };
 }
@@ -17503,8 +17537,9 @@ async function installRuntime(options = {}) {
     );
   }
   const bin = binaryPath();
-  if (status.binary_present && !options.force) {
-    return { installed: false, skipped_reason: "runtime binary already installed", binary_path: bin, binary_version: status.binary_version };
+  if (status.binary_present && !options.force && !status.update_available) {
+    const reason = status.latest_version ? `runtime binary already at the latest version (${status.binary_version ?? "unknown"})` : "runtime binary already installed";
+    return { installed: false, skipped_reason: reason, binary_path: bin, binary_version: status.binary_version };
   }
   const archive = archiveName(process.platform, process.arch);
   if (!archive) {

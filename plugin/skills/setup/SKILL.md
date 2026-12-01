@@ -15,12 +15,13 @@ Make sure the CowCode runtime is reachable for this project.
 
 Call `runtime_info`.
 
-- If `runtime.connected` is true, report `runtime.mode` and `runtime.version` and stop.
 - If `local_runtime` is present and `local_runtime.loopback` is false, the configured `COWCODE_SERVER` points at a **remote** runtime that is unreachable. Explain that only the server operator can fix it and stop (no local install applies).
+- If `runtime.connected` is true **and** `local_runtime.update_available` is false, report `runtime.mode`/`runtime.version` and stop.
+- If `runtime.connected` is true **and** `local_runtime.update_available` is true, tell the user `latest_version` is available (installed: `binary_version`) and go to section 3 (upgrade question), then restart the runtime if they accept.
 
 ## 2. Status
 
-Call `local_runtime` with `action=status` and summarize: server URL, whether the runtime is running, whether the binary is installed (and its version).
+Call `local_runtime` with `action=status` and summarize: server URL, whether the runtime is running, whether the binary is installed (and its version), and whether an update is available.
 
 ## 3. Confirm before downloading
 

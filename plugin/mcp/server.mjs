@@ -17455,6 +17455,20 @@ async function fetchWithTimeout(url, timeoutMs) {
     clearTimeout(timer);
   }
 }
+async function fetchRetry(url, timeoutMs, attempts = 3) {
+  let lastError = new Error("fetch failed");
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      return await fetchWithTimeout(url, timeoutMs);
+    } catch (error2) {
+      lastError = error2;
+      if (attempt < attempts) {
+        await new Promise((resolve) => setTimeout(resolve, attempt * 1e3));
+      }
+    }
+  }
+  throw lastError;
+}
 async function probeRuntime(url, timeoutMs = 1500) {
   try {
     const response = await fetchWithTimeout(`${url}/healthz`, timeoutMs);
@@ -17479,7 +17493,7 @@ function binaryVersion() {
 }
 async function latestVersion() {
   try {
-    const response = await fetchWithTimeout(`${distBase()}/version.json`, 4e3);
+    const response = await fetchRetry(`${distBase()}/version.json`, 4e3, 2);
     if (!response.ok) return null;
     const body = await response.json();
     return typeof body.version === "string" && body.version.trim() ? body.version.trim() : null;
@@ -17546,7 +17560,7 @@ async function installRuntime(options = {}) {
     throw new Error(`no release artifact for ${process.platform}-${process.arch}`);
   }
   const base = distBase();
-  const sumsResponse = await fetchWithTimeout(`${base}/checksums.txt`, DOWNLOAD_TIMEOUT_MS);
+  const sumsResponse = await fetchRetry(`${base}/checksums.txt`, DOWNLOAD_TIMEOUT_MS);
   if (!sumsResponse.ok) {
     throw new Error(`download checksums.txt failed: HTTP ${sumsResponse.status} (${base}/checksums.txt)`);
   }
@@ -17555,7 +17569,7 @@ async function installRuntime(options = {}) {
   if (!expected) {
     throw new Error(`checksums.txt has no entry for ${archive}`);
   }
-  const archiveResponse = await fetchWithTimeout(`${base}/${archive}`, DOWNLOAD_TIMEOUT_MS);
+  const archiveResponse = await fetchRetry(`${base}/${archive}`, DOWNLOAD_TIMEOUT_MS);
   if (!archiveResponse.ok) {
     throw new Error(`download ${archive} failed: HTTP ${archiveResponse.status}`);
   }
@@ -21052,7 +21066,7 @@ async function runtimeInfo(client2) {
   } catch (error2) {
     projectError = messageOf(error2);
   }
-  const localRuntime = connectivity.connected ? null : await localRuntimeStatus();
+  const localRuntime = isLoopbackServer(serverURL()) ? await localRuntimeStatus() : null;
   return {
     server: client2.baseUrl,
     local_runtime: localRuntime,

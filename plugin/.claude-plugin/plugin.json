@@ -1,6 +1,6 @@
 {
   "name": "cowcode",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Delegate coding tasks, single-bug fixes, product planning, UX/UI design, and QA testing in the current project to a self-hosted CowCode runtime.",
   "author": {
     "name": "Calvin"
